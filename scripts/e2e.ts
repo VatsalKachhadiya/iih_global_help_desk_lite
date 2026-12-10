@@ -11,10 +11,12 @@ let mongo: MongoMemoryServer | undefined;
 let vite: ViteDevServer | undefined;
 let browser: Browser | undefined;
 let apiServer: ReturnType<typeof createHttpServer> | undefined;
-const origin = 'http://localhost:5173';
+const apiPort = 5099;
+const webPort = 5183;
+const origin = `http://localhost:${webPort}`;
 async function noOverflow(page: Page, width: number, label: string) {
   await page.setViewportSize({ width, height: 850 });
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(400);
   const sizes = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
   assert.ok(sizes.scroll <= sizes.inner, `${label} overflows at ${width}px: ${sizes.scroll} > ${sizes.inner}`);
   await page.screenshot({ path: `/tmp/helpdesk-${label}-${width}.png`, fullPage: true });
@@ -25,7 +27,7 @@ try {
   process.env.JWT_SECRET = 'browser-test-secret-that-is-more-than-thirty-two-characters';
   process.env.CLIENT_URL = origin;
   process.env.NODE_ENV = 'test';
-  process.env.PORT = '5000';
+  process.env.PORT = String(apiPort);
   const { resetConfigForTests } = await import('../backend/src/config/env.js');
   resetConfigForTests();
   const { createApp } = await import('../backend/src/app.js');
@@ -36,13 +38,14 @@ try {
   await User.create([{ name: 'Demo Admin', email: 'admin@example.com', role: 'admin', password }, { name: 'Demo Agent', email: 'agent@example.com', role: 'agent', password }]);
   apiServer = createHttpServer(createApp());
   setupSockets(apiServer);
-  await new Promise<void>(done => apiServer!.listen(5000, done));
-  vite = await createViteServer({ configFile: resolve('frontend/vite.config.ts'), root: resolve('frontend'), server: { host: 'localhost', port: 5173, strictPort: true } });
+  await new Promise<void>(done => apiServer!.listen(apiPort, done));
+  vite = await createViteServer({ configFile: resolve('frontend/vite.config.ts'), root: resolve('frontend'), server: { host: 'localhost', port: webPort, strictPort: true, proxy: { '/api': `http://localhost:${apiPort}`, '/socket.io': { target: `http://localhost:${apiPort}`, ws: true } } } });
   await vite.listen();
   browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const employeeContext = await browser.newContext({ viewport: { width: 375, height: 850 } });
   const employee = await employeeContext.newPage();
   await employee.goto(`${origin}/signup`);
+  for (const width of [375, 1440]) await noOverflow(employee, width, 'auth');
   await employee.getByLabel('Full name').fill('Browser Employee');
   await employee.getByLabel('Email').fill('browser@example.com');
   await employee.getByLabel('Password', { exact: true }).fill('password123');
@@ -50,6 +53,7 @@ try {
   await employee.waitForURL('**/dashboard');
   for (const width of [375, 768, 1440]) await noOverflow(employee, width, 'dashboard');
   await employee.getByRole('link', { name: 'Create ticket' }).click();
+  for (const width of [375, 1440]) await noOverflow(employee, width, 'new-ticket');
   await employee.getByLabel('Title').fill('Browser support issue');
   assert.equal(await employee.getByLabel('Title').inputValue(), 'Browser support issue', 'Title did not fill');
   await employee.getByLabel('Description').fill('The page has an issue in my browser.');

@@ -1,15 +1,24 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { AlertCircle, RotateCw } from 'lucide-react';
 import type { Priority, Status } from '../../types';
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
-  const colors = { primary: 'bg-blue-600 text-white hover:bg-blue-700', secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50', danger: 'bg-red-600 text-white hover:bg-red-700' };
-  return <button {...props} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-medium shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${colors[variant]} ${className}`} />;
+  const colors = {
+    primary: 'bg-blue-600 text-white shadow-blue-600/20 hover:bg-blue-700 hover:shadow-blue-600/30',
+    secondary: 'border border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50',
+    danger: 'bg-red-600 text-white shadow-red-600/15 hover:bg-red-700',
+  };
+  return <button {...props} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 ${colors[variant]} ${className}`} />;
 }
 export function Badge({ value }: { value: Status | Priority }) {
-  const colors: Record<Status | Priority, string> = { open: 'bg-blue-100 text-blue-800', in_progress: 'bg-amber-100 text-amber-800', resolved: 'bg-green-100 text-green-800', closed: 'bg-slate-200 text-slate-800', low: 'bg-green-100 text-green-800', medium: 'bg-amber-100 text-amber-800', high: 'bg-red-100 text-red-800' };
-  return <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${colors[value]}`}>{value.replace('_', ' ')}</span>;
+  const colors: Record<Status | Priority, string> = {
+    open: 'bg-blue-50 text-blue-700 ring-blue-100', in_progress: 'bg-amber-50 text-amber-700 ring-amber-100',
+    resolved: 'bg-emerald-50 text-emerald-700 ring-emerald-100', closed: 'bg-slate-100 text-slate-600 ring-slate-200',
+    low: 'bg-emerald-50 text-emerald-700 ring-emerald-100', medium: 'bg-amber-50 text-amber-700 ring-amber-100', high: 'bg-rose-50 text-rose-700 ring-rose-100',
+  };
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ${colors[value]}`}><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current"/>{value.replace('_', ' ')}</span>;
 }
-export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) { return <div className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}>{children}</div>; }
-export function Loading() { return <div className="space-y-3" aria-label="Loading"><div className="h-16 animate-pulse rounded-lg bg-slate-200"/><div className="h-16 animate-pulse rounded-lg bg-slate-200"/><div className="h-16 animate-pulse rounded-lg bg-slate-200"/></div>; }
-export function ErrorState({ onRetry }: { onRetry: () => void }) { return <Panel><p className="mb-4 text-slate-700">Unable to load this page. Please try again.</p><Button onClick={onRetry}>Retry</Button></Panel>; }
-export function FieldError({ message }: { message?: string }) { return message ? <p role="alert" className="mt-1 text-sm text-red-600">{message}</p> : null; }
+export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) { return <div className={`soft-shadow rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 ${className}`}>{children}</div>; }
+export function Loading() { return <div className="space-y-4" aria-label="Loading"><div className="shimmer h-24 rounded-2xl"/><div className="shimmer h-20 rounded-2xl"/><div className="shimmer h-20 rounded-2xl"/></div>; }
+export function ErrorState({ onRetry }: { onRetry: () => void }) { return <Panel className="py-10 text-center"><span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500"><AlertCircle/></span><h2 className="text-lg font-bold">We couldn't load this page</h2><p className="mx-auto mb-5 mt-2 max-w-sm text-sm text-slate-500">Check your connection and try again. Your data is safe.</p><Button onClick={onRetry}><RotateCw size={16}/>Retry</Button></Panel>; }
+export function FieldError({ message }: { message?: string }) { return message ? <p role="alert" className="mt-1.5 text-sm font-medium text-red-600">{message}</p> : null; }
