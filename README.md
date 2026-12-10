@@ -29,7 +29,6 @@ helpdesk-lite/
 │   ├── Dockerfile
 │   └── nginx.conf
 ├── docker-compose.yml
-├── UI_UPGRADE_PLAN.md
 └── README.md
 ```
 
