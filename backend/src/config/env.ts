@@ -4,7 +4,10 @@ import { z } from 'zod';
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
-  MONGODB_URI: z.string().min(1),
+  MONGODB_URI: z.string().min(1).refine(
+    value => /^mongodb(?:\+srv)?:\/\//.test(value) && !/USERNAME|PASSWORD|<|>/.test(value),
+    'Replace the template with a MongoDB connection string containing real database-user credentials',
+  ),
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().regex(/^\d+[smhd]$/).default('1h'),
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
@@ -23,7 +26,7 @@ let cached: Config | undefined;
 export function getConfig(): Config {
   if (!cached) {
     const result = schema.safeParse(process.env);
-    if (!result.success) throw new Error(`Invalid environment: ${result.error.issues.map(i => i.path.join('.')).join(', ')}`);
+    if (!result.success) throw new Error(`Invalid environment: ${result.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
     cached = result.data;
   }
   return cached;

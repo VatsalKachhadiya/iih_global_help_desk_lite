@@ -68,6 +68,8 @@ Prerequisites: Node.js 22+, npm 10+, and access to a MongoDB Atlas cluster. The 
 
 The backend reads `backend/.env` when started from the backend workspace through npm. Do not commit this file. For local HTTP, keep `COOKIE_SECURE=false` and `CLIENT_URL=http://localhost:5173`.
 
+If startup reports `DB_AUTH_FAILED`, replace the `USERNAME` and `PASSWORD` template values in `MONGODB_URI` with an **Atlas Database Access user** and its password. The application's `users` collection contains HelpDesk accounts and does not authenticate the backend to Atlas. Percent-encode reserved characters in a password used inside a URI. See [MongoDB's Atlas connection troubleshooting guide](https://www.mongodb.com/docs/atlas/troubleshoot-connection/).
+
 ### Environment variables
 
 | Variable | Purpose |
