@@ -1,0 +1,32 @@
+{
+  "name": "helpdesk-lite",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "overrides": {
+    "ws": "^8.23.0",
+    "@hookform/resolvers": {
+      "zod": "^4.6.7"
+    }
+  },
+  "scripts": {
+    "dev": "npm run dev -w backend & npm run dev -w frontend",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "lint": "npm run lint -w backend && npm run lint -w frontend",
+    "test": "npm run test -w backend && npm run test -w frontend",
+    "test:e2e": "tsx scripts/e2e.ts"
+  },
+  "devDependencies": {
+    "bcrypt": "^6.0.0",
+    "mongodb-memory-server": "^12.0.0",
+    "mongoose": "^9.13.4",
+    "playwright-core": "^1.65.2",
+    "prettier": "^3.5.3",
+    "tsx": "^4.23.15",
+    "vite": "^6.4.6"
+  }
+}
