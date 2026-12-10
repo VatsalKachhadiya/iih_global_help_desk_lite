@@ -50,7 +50,20 @@ Prerequisites: Node.js 22+, npm 10+, and access to a MongoDB Atlas cluster. The 
 
 1. In this directory, run `npm ci`.
 2. Copy `backend/.env.example` to `backend/.env`. Set `MONGODB_URI` to the real Atlas URI, set a random `JWT_SECRET` of at least 32 characters, and set `SEED_PASSWORD` if seeding. The database name in the URI should be `helpdesk_lite`.
-3. In separate terminals run `npm run dev -w backend` and `npm run dev -w frontend`.
+3. From the `helpdesk-lite` directory, start each app in a separate terminal:
+
+   **Terminal 1 — backend** (`http://localhost:5000`)
+
+   ```bash
+   npm run dev -w backend
+   ```
+
+   **Terminal 2 — frontend** (`http://localhost:5173`)
+
+   ```bash
+   npm run dev -w frontend
+   ```
+
 4. Open `http://localhost:5173`.
 
 The backend reads `backend/.env` when started from the backend workspace through npm. Do not commit this file. For local HTTP, keep `COOKIE_SECURE=false` and `CLIENT_URL=http://localhost:5173`.
