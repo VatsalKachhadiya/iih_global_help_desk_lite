@@ -7,12 +7,16 @@ import { User } from '../modules/users/user.model.js';
 
 let io: Server | undefined;
 const attempts = new Map<string, { count: number; resetAt: number }>();
+let cleanupTimer: ReturnType<typeof setInterval> | undefined;
 export function setupSockets(server: HttpServer): void {
   const config = getConfig();
+  cleanupTimer = setInterval(() => { const now = Date.now(); for (const [ip, record] of attempts) if (record.resetAt <= now) attempts.delete(ip); }, config.SOCKET_RATE_LIMIT_WINDOW_MS);
+  cleanupTimer.unref();
   io = new Server(server, { cors: { origin: config.CLIENT_URL, credentials: true }, maxHttpBufferSize: 100000 });
   io.use(async (socket, next) => {
     try {
-      const ip = socket.handshake.address;
+      const forwarded = socket.handshake.headers['x-forwarded-for'];
+      const ip = config.TRUST_PROXY > 0 && typeof forwarded === 'string' ? forwarded.split(',').at(-1)?.trim() || socket.handshake.address : socket.handshake.address;
       const now = Date.now();
       const record = attempts.get(ip);
       const current = record && record.resetAt > now ? record : { count: 0, resetAt: now + config.SOCKET_RATE_LIMIT_WINDOW_MS };
@@ -51,4 +55,4 @@ export function emitRoleChange(userId: string, role: string): void {
   }
 }
 export function disconnectUser(userId: string): void { for (const socket of io?.sockets.sockets.values() ?? []) if (socket.data.userId === userId) socket.disconnect(true); }
-export async function closeSockets(): Promise<void> { if (io) await new Promise<void>(resolve => io?.close(() => resolve())); io = undefined; }
+export async function closeSockets(): Promise<void> { if (cleanupTimer) clearInterval(cleanupTimer); cleanupTimer = undefined; attempts.clear(); if (io) await new Promise<void>(resolve => io?.close(() => resolve())); io = undefined; }

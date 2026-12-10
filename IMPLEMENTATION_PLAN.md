@@ -9,7 +9,7 @@
 - [x] Phase 5: Dashboard, search, filtering, pagination, and creation
 - [x] Phase 6: Details, comments, admin management, and notifications
 - [x] Phase 7: Socket.IO, Nginx, and Docker Compose
-- [ ] Phase 8: Tests, builds, debugging, and documentation
+- [x] Phase 8: Tests, builds, debugging, and documentation
 
 ## Decisions
 
@@ -27,8 +27,9 @@
 
 ## Verification record
 
-- Backend integration: 9 tests passed, including a two-session Socket.IO authorization case, before the final dependency refresh.
+- Backend integration: 9 tests passed against an isolated temporary MongoDB, including a two-session Socket.IO authorization case.
 - Frontend permission tests: 2 passed.
-- TypeScript and ESLint passed before the final dependency refresh.
-- Both production builds passed before the final dependency refresh.
-- Live Atlas startup, browser viewport checks, and Docker startup are pending external prerequisites.
+- Browser workflow passed twice: signup, ticket creation, comments, admin role change, permission refresh, and live status update. No horizontal overflow at 375px, 768px, or 1440px on dashboard, ticket details, and admin pages.
+- TypeScript, ESLint, and both production builds passed. `npm audit` reported zero vulnerabilities.
+- Compose YAML parsed successfully; Docker Compose configuration, container startup, and health checks could not run because Docker is absent.
+- Atlas startup and demo seeding could not run because `backend/.env` is absent.
