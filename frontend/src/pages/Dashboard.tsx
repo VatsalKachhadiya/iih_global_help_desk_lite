@@ -1,0 +1,24 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Plus, Search, RotateCcw } from 'lucide-react';
+import { Badge, Button, ErrorState, Loading, Panel } from '../components/common/Ui';
+import { useGetTicketsQuery } from '../services/api';
+import type { Priority, Status, Ticket } from '../types';
+
+const date = (value: string) => new Date(value).toLocaleDateString();
+function TicketCard({ ticket }: { ticket: Ticket }) { return <Link to={`/tickets/${ticket.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm focus:ring-2 focus:ring-blue-500"><div className="mb-3 flex items-start justify-between gap-3"><h2 className="break-words font-semibold text-slate-900">{ticket.title}</h2><Badge value={ticket.status}/></div><div className="flex flex-wrap items-center gap-2 text-sm text-slate-500"><Badge value={ticket.priority}/><span>{ticket.createdBy.name}</span><span>· {date(ticket.createdAt)}</span></div></Link>; }
+export function Dashboard() {
+  const [search, setSearch] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [status, setStatus] = useState<Status | ''>('');
+  const [priority, setPriority] = useState<Priority | ''>('');
+  const [page, setPage] = useState(1);
+  useEffect(() => { const timer = setTimeout(() => setDebounced(search), 400); return () => clearTimeout(timer); }, [search]);
+  useEffect(() => setPage(1), [debounced, status, priority]);
+  const { data, isLoading, isFetching, error, refetch } = useGetTicketsQuery({ search: debounced, status, priority, page, limit: 10 });
+  const result = data?.data;
+  return <div className="space-y-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold sm:text-3xl">Tickets</h1><p className="mt-1 text-slate-500">Track and manage support requests.</p></div><Link to="/tickets/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"><Plus size={18}/>Create ticket</Link></div>
+    <Panel><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_180px_180px_auto]"><div className="relative"><Search className="pointer-events-none absolute left-3 top-3.5 text-slate-400" size={18}/><input aria-label="Search ticket titles" placeholder="Search by title" className="pl-10" value={search} onChange={event => setSearch(event.target.value)}/></div><select aria-label="Filter by status" value={status} onChange={event => setStatus(event.target.value as Status | '')}><option value="">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><select aria-label="Filter by priority" value={priority} onChange={event => setPriority(event.target.value as Priority | '')}><option value="">All priorities</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><Button variant="secondary" onClick={() => { setSearch(''); setStatus(''); setPriority(''); setPage(1); }}><RotateCcw size={16}/>Clear filters</Button></div></Panel>
+    {isLoading ? <Loading/> : error ? <ErrorState onRetry={refetch}/> : !result?.items.length ? <Panel><p className="text-center text-slate-500">No tickets found.</p></Panel> : <><div className="space-y-3 md:hidden">{result.items.map(ticket => <TicketCard key={ticket.id} ticket={ticket}/>)}</div><div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block"><table className="w-full table-fixed text-left"><thead className="bg-slate-50 text-sm text-slate-600"><tr><th className="w-2/5 p-4">Ticket</th><th className="p-4">Status</th><th className="p-4">Priority</th><th className="p-4">Created by</th><th className="p-4">Created</th></tr></thead><tbody>{result.items.map(ticket => <tr key={ticket.id} className="border-t border-slate-100 hover:bg-slate-50"><td className="break-words p-4 font-medium"><Link to={`/tickets/${ticket.id}`} className="text-blue-700 hover:underline">{ticket.title}</Link></td><td className="p-4"><Badge value={ticket.status}/></td><td className="p-4"><Badge value={ticket.priority}/></td><td className="break-words p-4 text-sm">{ticket.createdBy.name}</td><td className="p-4 text-sm text-slate-500">{date(ticket.createdAt)}</td></tr>)}</tbody></table></div><div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600"><span>{result.total} matching ticket{result.total === 1 ? '' : 's'} · Page {result.page} of {Math.max(1, result.totalPages)} {isFetching && '· Updating…'}</span><div className="flex gap-2"><Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button variant="secondary" disabled={page >= result.totalPages} onClick={() => setPage(page + 1)}>Next</Button></div></div></>}
+  </div>;
+}

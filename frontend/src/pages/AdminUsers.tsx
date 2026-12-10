@@ -1,0 +1,24 @@
+import { useEffect, useState } from 'react';
+import { toast } from 'react-hot-toast';
+import { Button, ErrorState, Loading, Panel } from '../components/common/Ui';
+import { errorMessage, useGetMeQuery, useGetUsersQuery, useUpdateRoleMutation } from '../services/api';
+import type { Role, User } from '../types';
+
+export function AdminUsers() {
+  const [search, setSearch] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [role, setRole] = useState<Role | ''>('');
+  const [page, setPage] = useState(1);
+  const [pending, setPending] = useState<{ user: User; role: Role } | null>(null);
+  const { data: me } = useGetMeQuery();
+  useEffect(() => { const timer = setTimeout(() => setDebounced(search), 400); return () => clearTimeout(timer); }, [search]);
+  useEffect(() => setPage(1), [debounced, role]);
+  const { data, isLoading, error, refetch } = useGetUsersQuery({ search: debounced, role, page, limit: 10 });
+  const [updateRole, { isLoading: saving }] = useUpdateRoleMutation();
+  async function confirm() { if (!pending) return; try { await updateRole({ id: pending.user.id, role: pending.role }).unwrap(); toast.success('User role updated'); setPending(null); } catch (error) { toast.error(errorMessage(error)); } }
+  const result = data?.data;
+  return <div className="space-y-6"><div><h1 className="text-2xl font-bold sm:text-3xl">User management</h1><p className="mt-1 text-slate-500">Review accounts and assign support roles.</p></div><Panel><div className="grid gap-3 sm:grid-cols-[1fr_180px]"><input aria-label="Search users" placeholder="Search name or email" value={search} onChange={event => setSearch(event.target.value)}/><select aria-label="Filter users by role" value={role} onChange={event => setRole(event.target.value as Role | '')}><option value="">All roles</option><option value="employee">Employee</option><option value="agent">Agent</option><option value="admin">Admin</option></select></div></Panel>
+    {isLoading ? <Loading/> : error ? <ErrorState onRetry={refetch}/> : !result?.items.length ? <Panel><p className="text-center text-slate-500">No users found.</p></Panel> : <><div className="space-y-3 md:hidden">{result.items.map(user => <Panel key={user.id}><p className="break-words font-semibold">{user.name}</p><p className="break-all text-sm text-slate-500">{user.email}</p><p className="my-3 text-sm text-slate-500">Joined {new Date(user.createdAt).toLocaleDateString()}</p><label htmlFor={`role-${user.id}`}>Role</label><select id={`role-${user.id}`} value={user.role} disabled={user.id === me?.data.id} onChange={event => setPending({ user, role: event.target.value as Role })}><option value="employee">Employee</option><option value="agent">Agent</option><option value="admin">Admin</option></select></Panel>)}</div><div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block"><table className="w-full table-fixed text-left"><thead className="bg-slate-50 text-sm text-slate-600"><tr><th className="p-4">Name</th><th className="p-4">Email</th><th className="p-4">Joined</th><th className="p-4">Role</th></tr></thead><tbody>{result.items.map(user => <tr key={user.id} className="border-t border-slate-100"><td className="break-words p-4 font-medium">{user.name}</td><td className="break-all p-4 text-sm">{user.email}</td><td className="p-4 text-sm">{new Date(user.createdAt).toLocaleDateString()}</td><td className="p-4"><select aria-label={`Role for ${user.name}`} value={user.role} disabled={user.id === me?.data.id} onChange={event => setPending({ user, role: event.target.value as Role })}><option value="employee">Employee</option><option value="agent">Agent</option><option value="admin">Admin</option></select></td></tr>)}</tbody></table></div><div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600"><span>{result.total} users · Page {result.page} of {Math.max(1, result.totalPages)}</span><div className="flex gap-2"><Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button variant="secondary" disabled={page >= result.totalPages} onClick={() => setPage(page + 1)}>Next</Button></div></div></>}
+    {pending && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><div role="dialog" aria-modal="true" aria-labelledby="role-title" className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-xl"><h2 id="role-title" className="text-xl font-bold">Change user role?</h2><p className="my-4 break-words text-slate-600">Change {pending.user.name} from {pending.user.role} to {pending.role}?</p><div className="flex flex-wrap justify-end gap-3"><Button variant="secondary" onClick={() => setPending(null)}>Cancel</Button><Button disabled={saving} onClick={confirm}>Confirm change</Button></div></div></div>}
+  </div>;
+}
