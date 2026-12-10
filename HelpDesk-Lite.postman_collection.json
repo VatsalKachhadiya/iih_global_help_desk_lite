@@ -1,0 +1,400 @@
+{
+  "info": {
+    "name": "HelpDesk Lite API",
+    "description": "Local REST API collection. Set baseUrl (default http://localhost:5000/api/v1). Run Auth > Get CSRF Token first; its test script saves csrfToken and Postman must retain the hd_csrf cookie. Then sign up or log in; Postman retains the hd_auth cookie. Keep password variables in a private Postman environment, not in this collection. Use one consistent hostname for every request and do not add an Origin header unless it equals the backend CLIENT_URL. Agent/admin credentials are required for staff actions; admin credentials are required for user management. Create Ticket saves ticketId for later requests. Set targetUserId manually before Change User Role.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "ticketId",
+      "value": ""
+    },
+    {
+      "key": "targetUserId",
+      "value": ""
+    },
+    {
+      "key": "newRole",
+      "value": "agent"
+    },
+    {
+      "key": "signupName",
+      "value": "Postman Tester"
+    },
+    {
+      "key": "signupEmail",
+      "value": ""
+    },
+    {
+      "key": "loginEmail",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Returns 200 when MongoDB is connected; 503 when unavailable."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get CSRF Token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf",
+            "description": "Run before any POST/PATCH/DELETE request. Saves the returned token to csrfToken; keep Postman cookies enabled."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"CSRF token returned\", function () { pm.expect(body.data.token).to.be.a(\"string\"); });",
+                  "pm.collectionVariables.set(\"csrfToken\", body.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign Up",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/signup",
+            "description": "Creates an employee account. Set signupEmail and signupPassword first. The response sets the hd_auth cookie.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{signupName}}\",\n  \"email\": \"{{signupEmail}}\",\n  \"password\": \"{{signupPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Log In",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Set loginEmail and loginPassword first. The response sets the hd_auth cookie.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{loginEmail}}\",\n  \"password\": \"{{loginPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Current User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Requires the hd_auth cookie from Sign Up or Log In."
+          },
+          "response": []
+        },
+        {
+          "name": "Log Out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Invalidates the current session and clears the hd_auth cookie."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tickets",
+      "item": [
+        {
+          "name": "List Tickets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tickets?page=1&limit=10",
+            "description": "Employees see their own tickets; agents and admins see all. Optional query parameters: search, status (open/in_progress/resolved/closed), priority (low/medium/high), page, limit (max 100)."
+          },
+          "response": []
+        },
+        {
+          "name": "Ticket Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tickets/stats",
+            "description": "Role-scoped totals by status and priority plus five recent tickets."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/tickets",
+            "description": "Creates a ticket and saves its ID to ticketId for subsequent requests.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cannot access dashboard\",\n  \"description\": \"Please investigate the dashboard access issue.\",\n  \"priority\": \"medium\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 201 && body.data && body.data.id) {",
+                  "    pm.collectionVariables.set(\"ticketId\", body.data.id);",
+                  "}",
+                  "pm.test(\"Ticket created\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Ticket",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tickets/{{ticketId}}",
+            "description": "Employees can read only tickets they created."
+          },
+          "response": []
+        },
+        {
+          "name": "Change Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/status",
+            "description": "Agent/admin only. Allowed values: open, in_progress, resolved, closed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Assign to Me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/assign",
+            "description": "Agent/admin only. Assigns the ticket to the signed-in user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/comments",
+            "description": "Ticket owner, agent, or admin. Text length: 1–5000 characters.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"I am checking this request.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Ticket",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/tickets/{{ticketId}}",
+            "description": "Only the ticket owner can delete it, and only while its status is open."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin Users",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users?page=1&limit=10",
+            "description": "Admin only. Optional query parameters: search, role (employee/agent/admin), page, limit (max 100)."
+          },
+          "response": []
+        },
+        {
+          "name": "User Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/stats",
+            "description": "Admin only. Returns total users and counts by role."
+          },
+          "response": []
+        },
+        {
+          "name": "Change User Role",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{targetUserId}}/role",
+            "description": "Admin only. Set targetUserId manually from List Users. Cannot demote yourself or the last admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"{{newRole}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

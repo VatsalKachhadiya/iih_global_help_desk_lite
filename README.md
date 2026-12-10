@@ -107,6 +107,8 @@ Copy and fill `backend/.env` first. Run `docker compose up --build -d` and open 
 
 ## API
 
+Import [`HelpDesk-Lite.postman_collection.json`](HelpDesk-Lite.postman_collection.json) into Postman to try the API. Run **Auth → Get CSRF Token** before mutations, then sign up or log in. Keep Postman cookies enabled and set password variables in a private Postman environment.
+
 All endpoints use `/api/v1`. Success responses are `{ "success": true, "message": "...", "data": ... }`; errors use `{ "success": false, "message": "...", "code": "..." }`. List data is `{ items, total, page, limit, totalPages }`. Cookie-authenticated mutations require an `x-csrf-token` header whose value comes from `GET /auth/csrf`; the browser client handles this automatically.
 
 | Method | Path | Purpose |
