@@ -27,6 +27,19 @@ export async function listTickets(input: z.infer<typeof listSchema>, user: UserD
   ]);
   return { items, total, page: input.page, limit: input.limit, totalPages: Math.ceil(total / input.limit) };
 }
+export async function getTicketStats(user: UserDocument) {
+  const filter = user.role === 'employee' ? { createdBy: user._id } : {};
+  const [statuses, priorities, recent] = await Promise.all([
+    Ticket.aggregate<{ _id: TicketStatus; count: number }>([{ $match: filter }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+    Ticket.aggregate<{ _id: string; count: number }>([{ $match: filter }, { $group: { _id: '$priority', count: { $sum: 1 } } }]),
+    Ticket.find(filter).sort({ createdAt: -1, _id: -1 }).limit(5).select('title status priority createdAt'),
+  ]);
+  const byStatus = { open: 0, in_progress: 0, resolved: 0, closed: 0 };
+  const byPriority = { low: 0, medium: 0, high: 0 };
+  for (const item of statuses) byStatus[item._id] = item.count;
+  for (const item of priorities) if (item._id in byPriority) byPriority[item._id as keyof typeof byPriority] = item.count;
+  return { total: Object.values(byStatus).reduce((sum, count) => sum + count, 0), byStatus, byPriority, recent };
+}
 export async function createTicket(input: z.infer<typeof createTicketSchema>, user: UserDocument) {
   const ticket = await Ticket.create({ ...input, createdBy: user._id });
   const result = await getTicket(String(ticket._id), user);

@@ -78,6 +78,20 @@ describe('authentication and security', () => {
 });
 
 describe('ticket permissions and data', () => {
+  it('scopes dashboard statistics to the employee and counts every ticket', async () => {
+    const owner = await client('one@example.com'); const other = await client('two@example.com'); const agent = await client('agent@example.com', 'agent');
+    const first = await ticket(owner, 'First issue');
+    await ticket(owner, 'Second issue');
+    await ticket(other, 'Private issue');
+    await patch(agent, `/api/v1/tickets/${first.id}/status`, { status: 'resolved' });
+    const mine = (await owner.agent.get('/api/v1/tickets/stats')).body.data;
+    expect(mine.total).toBe(2);
+    expect(mine.byStatus).toEqual({ open: 1, in_progress: 0, resolved: 1, closed: 0 });
+    expect(mine.byPriority.high).toBe(2);
+    expect(mine.recent.map((item: { title: string }) => item.title)).not.toContain('Private issue');
+    expect((await agent.agent.get('/api/v1/tickets/stats')).body.data.total).toBe(3);
+    expect((await request(app).get('/api/v1/tickets/stats')).status).toBe(401);
+  });
   it('isolates employees and validates creation', async () => {
     const owner = await client('one@example.com'); const other = await client('two@example.com');
     expect((await post(owner, '/api/v1/tickets', { title: 'No', description: 'x' })).status).toBe(400);
@@ -118,6 +132,12 @@ describe('ticket permissions and data', () => {
 });
 
 describe('admin roles', () => {
+  it('exposes user counts only to admins', async () => {
+    const admin = await client('admin@example.com', 'admin'); const employee = await client('one@example.com');
+    await client('agent@example.com', 'agent');
+    expect((await employee.agent.get('/api/v1/users/stats')).status).toBe(403);
+    expect((await admin.agent.get('/api/v1/users/stats')).body.data).toEqual({ total: 3, byRole: { employee: 1, agent: 1, admin: 1 } });
+  });
   it('restricts role management, self-demotion, and the last admin', async () => {
     const admin = await client('admin@example.com', 'admin'); const employee = await client('one@example.com');
     expect((await employee.agent.get('/api/v1/users')).status).toBe(403);

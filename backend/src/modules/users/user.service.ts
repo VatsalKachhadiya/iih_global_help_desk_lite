@@ -15,6 +15,12 @@ export async function listUsers(input: z.infer<typeof userListSchema>) {
   const [items, total] = await Promise.all([User.find(filter).sort({ createdAt: -1 }).skip((input.page - 1) * input.limit).limit(input.limit), User.countDocuments(filter)]);
   return { items: items.map(publicUser), total, page: input.page, limit: input.limit, totalPages: Math.ceil(total / input.limit) };
 }
+export async function getUserStats() {
+  const roles = await User.aggregate<{ _id: Role; count: number }>([{ $group: { _id: '$role', count: { $sum: 1 } } }]);
+  const byRole = { employee: 0, agent: 0, admin: 0 };
+  for (const item of roles) byRole[item._id] = item.count;
+  return { total: Object.values(byRole).reduce((sum, count) => sum + count, 0), byRole };
+}
 
 let roleQueue = Promise.resolve();
 export async function changeRole(id: string, role: Role, actor: UserDocument) {

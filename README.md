@@ -9,10 +9,11 @@ A responsive support ticket tracker for employees, support agents, and administr
 - Admin user search, role changes, self-demotion protection, and last-admin protection.
 - Live ticket and role notifications with server-controlled rooms; employees receive only events for their own tickets.
 - Responsive mobile cards and desktop tables, loading and error states, form validation, confirmation dialogs, and toast feedback.
+- Light and dark themes, Motion transitions, optimized local illustrations, and Recharts analytics from role-scoped data.
 
 ## Stack and architecture
 
-React 19, Vite, TypeScript, Tailwind CSS, Redux Toolkit and RTK Query, React Router, React Hook Form, Zod, React Hot Toast, Socket.IO Client, and Lucide React. The API uses Node.js, Express, TypeScript, Mongoose, MongoDB Atlas, JWT, bcrypt, Zod, Socket.IO, Helmet, CORS, express-rate-limit, cookie-parser, and Pino. Docker Compose runs the built frontend behind Nginx and the compiled backend. Vitest and Supertest cover behavior.
+React 19, Vite, TypeScript, Tailwind CSS, Motion for React, Recharts, Redux Toolkit and RTK Query, React Router, React Hook Form, Zod, React Hot Toast, Socket.IO Client, and Lucide React. The API uses Node.js, Express, TypeScript, Mongoose, MongoDB Atlas, JWT, bcrypt, Zod, Socket.IO, Helmet, CORS, express-rate-limit, cookie-parser, and Pino. Docker Compose runs the built frontend behind Nginx and the compiled backend. Vitest and Supertest cover behavior.
 
 The backend is a modular monolith: routes → middleware → controllers → services → Mongoose models → MongoDB. Ticket and user services decide permissions; controllers validate input and format responses. The frontend uses feature pages, shared components, an RTK Query API layer, and one authenticated Socket.IO connection.
 
@@ -24,11 +25,11 @@ helpdesk-lite/
 │   ├── Dockerfile
 │   └── .env.example
 ├── frontend/
-│   ├── src/{app,assets,components,features,hooks,pages,routes,services,types,utils}
+│   ├── src/{app,assets,components,pages,providers,services,types,utils}
 │   ├── Dockerfile
 │   └── nginx.conf
 ├── docker-compose.yml
-├── IMPLEMENTATION_PLAN.md
+├── UI_UPGRADE_PLAN.md
 └── README.md
 ```
 
@@ -114,10 +115,12 @@ All endpoints use `/api/v1`. Success responses are `{ "success": true, "message"
 | POST | `/auth/signup`, `/auth/login`, `/auth/logout` | Account session actions. |
 | GET | `/auth/me` | Current user. |
 | POST, GET | `/tickets` | Create and list tickets. |
+| GET | `/tickets/stats` | Role-scoped status, priority, and recent-ticket counts for charts. |
 | GET, DELETE | `/tickets/:id` | Read or delete a ticket. |
 | PATCH | `/tickets/:id/status`, `/tickets/:id/assign` | Staff actions. |
 | POST | `/tickets/:id/comments` | Add a comment. |
 | GET | `/users` | Admin user list. |
+| GET | `/users/stats` | Admin-only role counts. |
 | PATCH | `/users/:id/role` | Admin role change. |
 | GET | `/health` | API and database health. |
 
@@ -131,7 +134,7 @@ Socket.IO shares the backend HTTP server and authenticates the JWT cookie. `tick
 
 Run `npm run typecheck`, `npm run lint`, `npm run test`, and `npm run build`. Backend tests use `mongodb-memory-server` with an isolated temporary database; they do not connect to Atlas. Run `npm run test:e2e` with a local Google Chrome binary at `/usr/bin/google-chrome` for browser workflows and viewport checks. Docker validation: `docker compose config`; startup: `docker compose up --build -d` followed by `docker compose ps` and the browser URL.
 
-Verified in this workspace: 9 backend integration tests, 2 frontend tests, browser workflows and overflow checks at 375px, 768px, and 1440px, TypeScript, ESLint, and both production builds. `npm audit` reported zero findings. The browser test used a temporary isolated database and checked a role change and status update across independent sessions.
+Verified in this workspace: 11 backend integration tests, 2 frontend tests, browser workflows and overflow checks from 375px through 1920px, TypeScript, ESLint, and both production builds. `npm audit` reported zero findings. The browser test uses a temporary isolated database and checks analytics, theme persistence, dialogs, a role change, and a status update across independent sessions.
 
 ## Current limitations
 

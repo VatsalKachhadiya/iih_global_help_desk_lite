@@ -5,9 +5,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Headphones, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import supportTeam from '../assets/support-team.png';
+import supportTeam from '../assets/support-team.webp';
 import { useGetMeQuery, useLoginMutation, useSignupMutation, errorMessage } from '../services/api';
 import { Button, FieldError } from '../components/common/Ui';
+import { ThemeToggle } from '../components/common/ThemeToggle';
 
 const baseSchema = z.object({ name: z.string().optional(), email: z.string().email('Enter a valid email'), password: z.string().min(8, 'Use at least 8 characters') });
 type Values = z.infer<typeof baseSchema>;
@@ -44,7 +45,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
       <div className="relative z-10 mt-3 flex items-center gap-2 text-xs font-medium text-blue-100/70"><CheckCircle2 size={16} className="text-teal-300"/>A simple space for your whole team</div>
     </section>
 
-    <section className="flex min-h-screen items-center justify-center px-5 py-8 sm:px-10 lg:px-14"><div className="rise-in w-full max-w-md">
+    <section className="relative flex min-h-screen items-center justify-center px-5 py-8 sm:px-10 lg:px-14"><ThemeToggle className="absolute right-5 top-5 sm:right-10 lg:right-14"/><div className="rise-in w-full max-w-md">
       <div className="mb-7 flex items-center gap-2 text-lg font-extrabold tracking-tight text-[#172550] lg:hidden"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white"><Headphones size={19}/></span>HelpDesk <span className="-ml-1 font-medium text-blue-600">Lite</span></div>
       <div className="relative mb-8 h-36 overflow-hidden rounded-3xl bg-gradient-to-br from-[#172961] via-[#2854bd] to-[#4e86e1] px-6 py-5 text-white shadow-lg shadow-blue-900/10 lg:hidden"><p className="relative z-10 max-w-[50%] text-lg font-bold leading-6">Support that moves with you.</p><img src={supportTeam} alt="" className="absolute -bottom-5 -right-5 h-44 w-52 object-contain"/></div>
       <div className="mb-8"><p className="mb-3 text-xs font-bold uppercase tracking-[.2em] text-blue-600">{mode === 'login' ? 'Welcome to your workspace' : 'Join the conversation'}</p><h1 className="text-3xl font-extrabold tracking-tight text-[#172550] sm:text-4xl">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1><p className="mt-3 text-sm leading-6 text-slate-500">{mode === 'login' ? 'Sign in to stay close to every support update.' : 'Get started and keep your support requests organized.'}</p></div>

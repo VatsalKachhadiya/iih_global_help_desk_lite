@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { asyncHandler } from '../../utils/errors.js';
 import { ok } from '../../utils/http.js';
-import { addComment, assignToMe, changeStatus, createTicket, deleteTicket, getTicket, listTickets } from './ticket.service.js';
+import { addComment, assignToMe, changeStatus, createTicket, deleteTicket, getTicket, getTicketStats, listTickets } from './ticket.service.js';
 import { commentSchema, createTicketSchema, idSchema, listSchema, statusSchema } from './ticket.schema.js';
 
 export const createTicketController = asyncHandler(async (req, res) => ok(res, await createTicket(createTicketSchema.parse(req.body), req.user!), 'Ticket created', 201));
 export const listTicketsController = asyncHandler(async (req, res) => ok(res, await listTickets(listSchema.parse(req.query), req.user!)));
+export const ticketStatsController = asyncHandler(async (req, res) => ok(res, await getTicketStats(req.user!)));
 export const getTicketController = asyncHandler(async (req, res) => ok(res, await getTicket(idSchema.parse(req.params).id, req.user!)));
 export const statusController = asyncHandler(async (req, res) => ok(res, await changeStatus(idSchema.parse(req.params).id, statusSchema.parse(req.body).status, req.user!), 'Status updated'));
 export const assignController = asyncHandler(async (req, res) => {
